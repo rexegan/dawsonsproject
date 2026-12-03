@@ -43,6 +43,8 @@ jobs:
             cat ss-what-if/index.html
             echo '</body></html>'
           } > dist/ss-what-if/index.html
+      - name: Add the 1040 Client Interview app at dist/tax-interview
+        run: cp -r tax-interview dist/tax-interview
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
