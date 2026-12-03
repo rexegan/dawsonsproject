@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Church Uber Musician</title>
+<meta name="description" content="Find worship musicians near your church who are free on the date you need them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a booking tool. Indigo app bar, a search strip (church, radius, date, positions),
+   then a radius map with the band lineup on the left and the musician list on the right.
+   The radius map carries the one bold accent (stage-light amber); everything else stays quiet. */
+:root {
+  --bg: #f1f0f6;
+  --surface: #ffffff;
+  --surface-2: #f6f5fa;
+  --ink: #1c1830;
+  --muted: #625d78;
+  --line: #dcd9e8;
+  --line-strong: #c4c0d6;
+  --brand: #2a1f5c;
+  --on-brand: #ffffff;
+  --accent: #f2b233;
+  --accent-ink: #3a2900;
+  --accent-soft: #fdf1d2;
+  --good: #14734f;
+  --good-soft: #dff3e9;
+  --bad: #ae352d;
+  --bad-soft: #fbe6e3;
+  --focus: #5b3fd6;
+  --shadow: 0 1px 2px rgba(28, 24, 48, .06), 0 6px 18px rgba(28, 24, 48, .06);
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0c1b; --surface: #19152a; --surface-2: #211c36; --ink: #ece9f7; --muted: #a8a2c0;
+    --line: #2e2846; --line-strong: #403860; --brand: #1b1440; --on-brand: #f1eefb;
+    --accent: #f5bd4a; --accent-ink: #2e2000; --accent-soft: #3a2e12;
+    --good: #55d3a0; --good-soft: #143427; --bad: #f28d83; --bad-soft: #3b1c1a;
+    --focus: #a691ff; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0c1b; --surface: #19152a; --surface-2: #211c36; --ink: #ece9f7; --muted: #a8a2c0;
+  --line: #2e2846; --line-strong: #403860; --brand: #1b1440; --on-brand: #f1eefb;
+  --accent: #f5bd4a; --accent-ink: #2e2000; --accent-soft: #3a2e12;
+  --good: #55d3a0; --good-soft: #143427; --bad: #f28d83; --bad-soft: #3b1c1a;
+  --focus: #a691ff; --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.015em; line-height: 1.15; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* App bar */
+.appbar { background: var(--brand); color: var(--on-brand); }
+.appbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; flex-wrap: wrap; padding-block: 8px; }
+.brandmark { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+.brandmark svg { flex: none; }
+.who { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.who span { opacity: .85; }
+.btn-ghost { background: transparent; border: 1px solid rgba(255, 255, 255, .35); color: var(--on-brand); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 14px; }
+.btn-ghost:hover { background: rgba(255, 255, 255, .12); }
+.demo-note { background: var(--accent-soft); color: var(--ink); font-size: 13.5px; border-bottom: 1px solid var(--line); }
+.demo-note .wrap { padding-block: 7px; }
+
+/* Shared pieces */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 18px; min-width: 0; }
+.panel h2 { font-size: 18px; }
+.sub { color: var(--muted); font-size: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label, .legend { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+select, input[type="text"], input[type="email"], input[type="password"], input[type="date"] {
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 9px; padding: 9px 11px; min-height: 42px; width: 100%; min-width: 0;
+}
+.btn { background: var(--brand); color: var(--on-brand); border: 1px solid transparent; border-radius: 9px; padding: 9px 16px; font-weight: 700; min-height: 42px; }
+.btn:hover { filter: brightness(1.15); }
+.btn.gold { background: var(--accent); color: var(--accent-ink); }
+.btn.quiet { background: var(--surface); color: var(--ink); border-color: var(--line-strong); font-weight: 600; }
+.btn.small { min-height: 34px; padding: 5px 12px; font-size: 14px; }
+.link { background: none; border: 0; padding: 0; color: var(--focus); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.free { background: var(--good-soft); color: var(--good); }
+.pill.off { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.pill.off::before { background: transparent; border: 1.5px solid currentColor; }
+.pill.pending { background: var(--accent-soft); color: var(--ink); }
+.pill.pending::before { background: var(--accent); }
+.pill.declined { background: var(--bad-soft); color: var(--bad); }
+
+/* Sign in */
+.login { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; padding-block: 36px 56px; }
+.pitch h1 { font-size: clamp(34px, 5.4vw, 56px); font-weight: 800; }
+.pitch h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--accent) 62%); }
+.pitch p { margin-top: 14px; max-width: 46ch; font-size: 17px; color: var(--muted); }
+.steps { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 48ch; }
+.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+.steps b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-family: var(--font-display); }
+.tabs { display: flex; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 4px; }
+.tabs button { flex: 1; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px; font-weight: 700; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.form { display: grid; gap: 12px; margin-top: 14px; }
+.form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.err { color: var(--bad); font-weight: 600; font-size: 14px; }
+.samples { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.sample { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.sample:hover { border-color: var(--line-strong); }
+.sample small { color: var(--muted); display: block; }
+.sample i { font-style: normal; font-weight: 700; font-size: 13px; color: var(--focus); white-space: nowrap; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Search strip */
+.search { margin-top: 20px; display: grid; gap: 16px; }
+.search .row { display: grid; grid-template-columns: 2fr 1fr 1.4fr 1.1fr; gap: 12px; align-items: end; }
+.addr { font-size: 13.5px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 10px; padding: 7px 8px 7px 12px; font-weight: 600; min-height: 40px; }
+.chip .n { min-width: 26px; text-align: center; border-radius: 7px; padding: 1px 6px; background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.chip[aria-pressed="true"] .n { background: var(--accent); color: var(--accent-ink); }
+.chip[aria-pressed="true"] .n.zero { background: var(--bad-soft); color: var(--bad); }
+.chip.mini { min-height: 34px; padding: 4px 11px; font-size: 14px; }
+
+/* Board */
+.summary { margin: 20px 0 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.summary h2 { font-size: 22px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--brand); }
+.board { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: 56px; }
+.side { display: grid; gap: 16px; min-width: 0; }
+.map svg { display: block; width: 100%; height: auto; }
+.map .ring { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+.map .ring.main { stroke: var(--accent); stroke-width: 2.5; fill: var(--accent-soft); fill-opacity: .55; }
+.map .ring.half { stroke-dasharray: 3 5; }
+.map text { font-family: var(--font); font-size: 10.5px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.map text.rl { font-weight: 700; fill: var(--ink); }
+.map .town { fill: var(--line-strong); }
+.map .dot { stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
+.map .dot.free { fill: var(--focus); }
+.map .dot.match { fill: var(--good); }
+.map .dot.off { fill: var(--surface); stroke: var(--muted); }
+.map .dot.out { opacity: .45; }
+.map .dot:hover { stroke: var(--accent); stroke-width: 3; }
+.map .church { fill: var(--brand); }
+.map .church-x { stroke: var(--on-brand); stroke-width: 2.2; stroke-linecap: round; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lineup { display: grid; gap: 8px; margin-top: 12px; }
+.slot { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; border: 1px dashed var(--line-strong); border-radius: 10px; padding: 9px 12px; }
+.slot.filled { border-style: solid; border-color: var(--good); background: var(--good-soft); }
+.slot.waiting { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+.slot b { font-family: var(--font-display); }
+.slot .whom { grid-column: 1 / -1; font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
+.list { display: grid; gap: 10px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; box-shadow: var(--shadow); }
+.card.is-off { box-shadow: none; background: var(--surface-2); }
+.card.flash { outline: 3px solid var(--accent); }
+.avatar { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-brand); font-family: var(--font-display); font-weight: 700; }
+.card.is-off .avatar { background: var(--line-strong); color: var(--ink); }
+.card h3 { font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.meta { color: var(--muted); font-size: 14px; }
+.meta strong { color: var(--ink); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tag { font-size: 12.5px; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 6px; padding: 1px 8px; color: var(--muted); }
+.tag.hit { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.act { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 150px; text-align: right; font-size: 14px; }
+.act select { min-height: 34px; padding: 4px 8px; }
+.empty { border: 1px dashed var(--line-strong); border-radius: 14px; padding: 28px 18px; text-align: center; color: var(--muted); }
+
+/* Musician home */
+.home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; padding-block: 20px 56px; align-items: start; }
+.hello { grid-column: 1 / -1; }
+.hello h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 800; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+.cal .dow { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; text-transform: uppercase; }
+.day { border: 1.5px solid var(--line-strong); background: var(--surface); border-radius: 9px; padding: 6px 2px; min-height: 52px; display: grid; place-items: center; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.day small { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.day[aria-pressed="true"] { background: var(--good-soft); border-color: var(--good); color: var(--good); font-weight: 700; }
+.day[aria-pressed="true"] small { color: var(--good); }
+.day.booked { background: var(--brand); border-color: var(--brand); color: var(--on-brand); font-weight: 700; }
+.day.booked small { color: var(--on-brand); }
+.day:disabled { opacity: .35; cursor: default; }
+.day.booked:disabled { opacity: 1; }
+.reqs { display: grid; gap: 10px; margin-top: 12px; }
+.req { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.req .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; align-items: center; }
+.req .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; max-width: calc(100% - 32px); box-shadow: var(--shadow); z-index: 5; }
+
+@media (max-width: 900px) {
+  .login, .board, .home { grid-template-columns: minmax(0, 1fr); }
+  .search .row { grid-template-columns: 1fr 1fr; }
+  .board .side { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .search .row, .form .row2 { grid-template-columns: 1fr; }
+  .card { grid-template-columns: 46px minmax(0, 1fr); }
+  .act { grid-column: 1 / -1; text-align: left; }
+}
+@media (prefers-reduced-motion: no-preference) { .card.flash { transition: outline-color .3s; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ---------- Sample data. Every name, church, address and email below is made up. ---------- */
+const TOWNS = {
+  burleson:  { n: 'Burleson',  lat: 32.5421, lon: -97.3208 },
+  joshua:    { n: 'Joshua',    lat: 32.4615, lon: -97.3880 },
+  cleburne:  { n: 'Cleburne',  lat: 32.3476, lon: -97.3867 },
+  keene:     { n: 'Keene',     lat: 32.3968, lon: -97.3239 },
+  alvarado:  { n: 'Alvarado',  lat: 32.4065, lon: -97.2117 },
+  crowley:   { n: 'Crowley',   lat: 32.5790, lon: -97.3625 },
+  godley:    { n: 'Godley',    lat: 32.4490, lon: -97.5270 },
+  mansfield: { n: 'Mansfield', lat: 32.5632, lon: -97.1417 },
+  grandview: { n: 'Grandview', lat: 32.2704, lon: -97.1792 },
+  venus:     { n: 'Venus',     lat: 32.4335, lon: -97.1025 }
+};
+const INSTR = [
+  ['drums', 'Drums'], ['bass', 'Bass'], ['lead', 'Lead guitar'], ['acoustic', 'Acoustic guitar'],
+  ['vocals', 'Vocals'], ['piano', 'Piano'], ['keys', 'Keyboards'], ['leader', 'Worship leader'],
+  ['perc', 'Percussion'], ['strings', 'Violin / strings'], ['sound', 'Sound tech'], ['slides', 'Slides / lyrics']
+];
+const INAME = Object.fromEntries(INSTR);
+const CHURCHES = [
+  { id: 'c1', name: 'Cross Timbers Fellowship', addr: '412 Sample Ave, Burleson, TX 76028', lat: 32.5389, lon: -97.3262, contact: 'Pastor Dale Whitlock', email: 'worship@crosstimbers.example' },
+  { id: 'c2', name: 'Chisholm Trail Community Church', addr: '1180 Example Blvd, Cleburne, TX 76033', lat: 32.3521, lon: -97.4012, contact: 'Renee Castellano', email: 'music@chisholmtrail.example' },
+  { id: 'c3', name: 'Joshua Creek Bible Church', addr: '305 Placeholder Rd, Joshua, TX 76058', lat: 32.4587, lon: -97.3811, contact: 'Marcus Oyelaran', email: 'band@joshuacreek.example' },
+  { id: 'c4', name: 'Alvarado Harvest Church', addr: '77 Demo St, Alvarado, TX 76009', lat: 32.4102, lon: -97.2190, contact: 'Tammy Brightwell', email: 'worship@alvaradoharvest.example' }
+];
+// name | town | instruments | years playing | miles willing to travel
+const RAW = `Caleb Thornberry|burleson|drums,perc|12|10
+Marisol Vance|burleson|vocals,leader,acoustic|9|15
+Jonah Pruitt|burleson|bass|6|10
+Hattie Lindqvist|burleson|piano,keys,vocals|15|10
+Deshawn Okafor|burleson|lead,acoustic|8|25
+Priya Raman|burleson|strings,vocals|11|10
+Wes Callahan|burleson|sound,slides|5|10
+Ellie Stroud|burleson|vocals|3|5
+Tobias Mercer|burleson|keys,piano|7|15
+Gracie Hollis|burleson|acoustic,vocals|4|10
+Ruben Alcantar|crowley|drums|10|15
+Naomi Feld|crowley|vocals,leader,piano|14|15
+Brock Tennyson|crowley|lead|6|10
+Summer Whitaker|crowley|slides|2|5
+Isaiah Banks|joshua|bass,acoustic|9|10
+Leah Montrose|joshua|vocals,keys|5|10
+Garrett Sipe|joshua|drums,perc,bass|13|25
+Annika Voss|joshua|strings|8|15
+Micah Delgado|joshua|leader,acoustic,vocals|10|15
+Dana Ferrell|joshua|sound|12|10
+Cody Vanterpool|cleburne|lead,bass|11|15
+Bethany Krause|cleburne|vocals,piano|6|10
+Hank Dorsey|cleburne|drums|20|10
+Simone Achebe|cleburne|keys,vocals,leader|9|25
+Travis Lunn|cleburne|acoustic|4|10
+Opal Jennings|cleburne|piano|22|5
+Diego Sandoval|cleburne|perc,drums|7|15
+Kendra Poole|cleburne|slides,sound|3|10
+Silas Whitfield|keene|bass,lead|8|15
+Joy Abernathy|keene|vocals|5|10
+Emmett Rojas|keene|keys,piano|6|10
+Lorna Beck|alvarado|vocals,acoustic,leader|12|15
+Pete Gallagher|alvarado|drums|9|15
+Yolanda Mireles|alvarado|piano,keys|10|10
+Austin Kerr|alvarado|lead|5|25
+Fiona Baptiste|mansfield|vocals,strings|7|15
+Reggie Coleman|mansfield|bass,drums|15|25
+Clara Nyberg|godley|acoustic,vocals|6|15
+Walt Emerson|grandview|sound,bass|18|25
+Tessa Marlowe|venus|keys,vocals|4|15`;
+
+const SAMPLE_PW = 'worship';
+const KEY = 'church-uber-musician-v1';
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function rnd(str) { // steady 0..1 number from a string, so sample data looks the same on every visit
+  let x = 2166136261;
+  for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
+  x ^= x >>> 15; x = Math.imul(x, 2246822507); x ^= x >>> 13;
+  return (x >>> 0) / 4294967296;
+}
+function place(town, seed) {
+  const t = TOWNS[town];
+  return { lat: t.lat + (rnd(seed + 'a') - .5) * 0.085, lon: t.lon + (rnd(seed + 'o') - .5) * 0.1 };
+}
+const BASE = RAW.split('\n').map((line, i) => {
+  const [name, town, ins, years, travel] = line.split('|');
+  return Object.assign({ id: 'm' + i, name, town, instruments: ins.split(','), years: +years, travel: +travel,
+    email: name.toLowerCase().replace(' ', '.') + '@example.com', pw: SAMPLE_PW }, place(town, name));
+});
+
+/* ---------- Dates ---------- */
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const sunday = k => { const t = today(); return addDays(t, (7 - t.getDay()) % 7 + 7 * k); };
+const nice = s => parse(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+/* ---------- Saved state (this browser only) ---------- */
+function seed() {
+  const d0 = iso(sunday(0)), d1 = iso(sunday(1));
+  return {
+    session: null, extra: [], profiles: {},
+    overrides: { m0: { [d0]: true }, m1: { [d0]: true }, m3: { [d0]: true }, m2: { [d1]: true }, m14: { [d0]: true } },
+    requests: [
+      { id: 'r1', church: 'c1', musician: 'm0', instrument: 'drums', date: d0, status: 'confirmed' },
+      { id: 'r2', church: 'c1', musician: 'm1', instrument: 'leader', date: d0, status: 'pending' },
+      { id: 'r3', church: 'c3', musician: 'm14', instrument: 'bass', date: d0, status: 'confirmed' },
+      { id: 'r4', church: 'c1', musician: 'm3', instrument: 'piano', date: d0, status: 'pending' },
+      { id: 'r5', church: 'c3', musician: 'm2', instrument: 'bass', date: d1, status: 'pending' }
+    ],
+    ui: { church: 'c1', radius: 10, when: '0', date: d0, need: ['drums', 'bass', 'lead', 'vocals', 'keys'], all: false }
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.ui) S = seed();
+if (S.ui.date < iso(today())) { S.ui.when = '0'; S.ui.date = iso(sunday(0)); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* works without saving */ } };
+
+const musicians = () => BASE.concat(S.extra).map(m => Object.assign({}, m, S.profiles[m.id] || {}));
+const getM = id => musicians().find(m => m.id === id);
+const getC = id => CHURCHES.find(c => c.id === id);
+
+function miles(a, b) {
+  const R = 3958.8, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+// 'free' | 'off' | 'booked' (confirmed at a different church that day)
+function status(m, date, churchId) {
+  const c = S.requests.find(r => r.musician === m.id && r.date === date && r.status === 'confirmed');
+  if (c) return c.church === churchId ? 'free' : 'booked';
+  const o = (S.overrides[m.id] || {})[date];
+  if (o !== undefined) return o ? 'free' : 'off';
+  const dow = parse(date).getDay();
+  return rnd(m.id + date) < (dow === 0 ? .68 : dow === 3 ? .55 : .4) ? 'free' : 'off';
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+/* ---------- Shell ---------- */
+const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="none" stroke="#f2b233" stroke-width="2"/><circle cx="15" cy="15" r="8" fill="none" stroke="#f2b233" stroke-width="1.2" stroke-dasharray="2 3"/><path d="M15 9v12M11 13h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+function shell(inner, who) {
+  return `<header class="appbar"><div class="wrap">
+    <div class="brandmark">${LOGO}<span>Church Uber Musician</span></div>
+    ${who ? `<div class="who"><span>${esc(who)}</span><button class="btn-ghost" data-act="signout">Sign out</button></div>` : ''}
+  </div></header>
+  <div class="demo-note"><div class="wrap">Demo with made-up people, churches and addresses. Changes are saved in this browser only.</div></div>
+  <main class="wrap">${inner}</main>`;
+}
+function render() {
+  const s = S.session;
+  if (!s) return renderLogin();
+  if (s.role === 'church') return renderChurch();
+  renderMusician();
+}
+
+/* ---------- Sign in ---------- */
+let loginTab = 'in', loginErr = '';
+function renderLogin() {
+  const sample = (email, title, sub) => `<button class="sample" data-act="quick" data-email="${email}"><span><strong>${esc(title)}</strong><small>${esc(sub)}</small></span><i>Sign in</i></button>`;
+  const signIn = `<form class="form" id="f-in">
+      <div class="field"><label for="in-email">Email</label><input id="in-email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="in-pw">Password</label><input id="in-pw" type="password" autocomplete="current-password" required></div>
+      ${loginErr ? `<p class="err">${esc(loginErr)}</p>` : ''}
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <div class="samples">
+      <p class="legend">Sample accounts (password for all: ${SAMPLE_PW})</p>
+      ${sample(CHURCHES[0].email, CHURCHES[0].name, 'Church coordinator · Burleson')}
+      ${sample(CHURCHES[2].email, CHURCHES[2].name, 'Church coordinator · Joshua')}
+      ${sample(BASE[1].email, BASE[1].name, 'Musician · vocals, worship leader · has a request waiting')}
+      ${sample(BASE[2].email, BASE[2].name, 'Musician · bass · has a request waiting')}
+    </div>`;
+  const signUp = `<form class="form" id="f-up">
+      <div class="row2">
+        <div class="field"><label for="up-name">Full name</label><input id="up-name" type="text" autocomplete="name" required></div>
+        <div class="field"><label for="up-town">Home town</label><select id="up-town">${Object.entries(TOWNS).map(([k, t]) => `<option value="${k}">${t.n}, TX</option>`).join('')}</select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="up-email">Email</label><input id="up-email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="up-pw">Password</label><input id="up-pw" type="password" autocomplete="new-password" required></div>
+      </div>
+      <div class="field"><span class="legend">What do you play?</span>
+        <div class="checks">${INSTR.map(([k, n]) => `<button type="button" class="chip mini" aria-pressed="false" data-act="pick" data-k="${k}">${n}</button>`).join('')}</div>
+      </div>
+      ${loginErr ? `<p class="err">${esc(loginErr)}</p>` : ''}
+      <button class="btn" type="submit">Create musician account</button>
+    </form>`;
+  $('#app').innerHTML = shell(`<div class="login">
+    <section class="pitch">
+      <h1>Fill the band <em>by Sunday.</em></h1>
+      <p>See which worship musicians live within a few miles of your church and are free on the date you need them. Send a request, and they accept from their phone.</p>
+      <ol class="steps">
+        <li><b>1</b><span><strong>Pick your church, a radius and a date.</strong> This Sunday, next week, two weeks out, or any date.</span></li>
+        <li><b>2</b><span><strong>Tap the positions you need.</strong> Drums, bass, lead guitar, vocals, keys and more. Each box shows how many are free.</span></li>
+        <li><b>3</b><span><strong>Request a player.</strong> Musicians sign in, mark the days they are free and answer requests.</span></li>
+      </ol>
+    </section>
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="${loginTab === 'in'}" data-act="tab" data-tab="in">Sign in</button>
+        <button role="tab" aria-selected="${loginTab === 'up'}" data-act="tab" data-tab="up">New musician</button>
+      </div>
+      ${loginTab === 'in' ? signIn : signUp}
+    </section>
+  </div>`);
+}
+function signIn(email, pw) {
+  email = email.trim().toLowerCase();
+  const c = CHURCHES.find(x => x.email === email);
+  const m = musicians().find(x => x.email === email);
+  if (c && pw === SAMPLE_PW) { S.session = { role: 'church', id: c.id }; S.ui.church = c.id; }
+  else if (m && pw === m.pw) S.session = { role: 'musician', id: m.id };
+  else { loginErr = 'That email and password do not match an account. Try a sample account below.'; return render(); }
+  loginErr = ''; save(); render(); window.scrollTo(0, 0);
+}
+
+/* ---------- Church coordinator ---------- */
+function renderChurch() {
+  const me = getC(S.session.id), u = S.ui;
+  const whenOpts = [0, 1, 2].map(k => `<option value="${k}">${['This Sunday', 'Next week', 'In two weeks'][k]} · ${nice(iso(sunday(k)))}</option>`).join('');
+  $('#app').innerHTML = shell(`
+    <section class="panel search">
+      <div class="row">
+        <div class="field"><label for="s-church">Church address</label>
+          <select id="s-church">${CHURCHES.map(c => `<option value="${c.id}">${esc(c.name)} · ${esc(c.addr)}</option>`).join('')}</select></div>
+        <div class="field"><label for="s-radius">Within</label>
+          <select id="s-radius">${[5, 10, 15, 25].map(r => `<option value="${r}">${r} miles</option>`).join('')}</select></div>
+        <div class="field"><label for="s-when">When</label>
+          <select id="s-when">${whenOpts}<option value="pick">A certain date…</option></select></div>
+        <div class="field"><label for="s-date">Date</label>
+          <input id="s-date" type="date" min="${iso(today())}"></div>
+      </div>
+      <div class="field"><span class="legend">Positions you need (number shows who is free in range)</span>
+        <div class="chips" id="chips">${INSTR.map(([k, n]) => `<button class="chip" data-act="need" data-k="${k}" data-key="need-${k}" aria-pressed="false">${n}<span class="n">0</span></button>`).join('')}</div>
+      </div>
+    </section>
+    <div class="summary"><div><h2 id="sum-h"></h2><p class="sub" id="sum-p"></p></div>
+      <label class="toggle" for="s-all"><input type="checkbox" id="s-all"> Also show people who are not free</label></div>
+    <div class="board">
+      <div class="side">
+        <section class="panel map"><h2>Radius map</h2><div id="map"></div>
+          <div class="key"><span><i style="background:var(--good)"></i>Free, plays what you need</span><span><i style="background:var(--focus)"></i>Free, other positions</span><span><i style="border:1.5px solid var(--muted)"></i>Not free</span></div></section>
+        <section class="panel"><h2 id="lineup-h">Band lineup</h2><div class="lineup" id="lineup"></div></section>
+      </div>
+      <div class="list" id="list"></div>
+    </div>`, me.contact + ' · ' + me.name);
+  $('#s-church').value = u.church; $('#s-radius').value = u.radius; $('#s-when').value = u.when; $('#s-date').value = u.date; $('#s-all').checked = u.all;
+  updateChurch();
+}
+function updateChurch() {
+  const u = S.ui, church = getC(u.church), date = u.date;
+  const all = musicians().map(m => Object.assign(m, { dist: miles(church, m), st: status(m, date, u.church) }));
+  const inRange = all.filter(m => m.dist <= u.radius);
+  const free = inRange.filter(m => m.st === 'free');
+  const plays = m => !u.need.length || m.instruments.some(i => u.need.includes(i));
+  const reqs = S.requests.filter(r => r.church === u.church && r.date === date);
+
+  document.querySelectorAll('#chips .chip').forEach(b => {
+    const n = free.filter(m => m.instruments.includes(b.dataset.k)).length, on = u.need.includes(b.dataset.k);
+    b.setAttribute('aria-pressed', on);
+    const badge = $('.n', b); badge.textContent = n; badge.classList.toggle('zero', n === 0);
+  });
+  $('#sum-h').textContent = `${free.filter(plays).length} free on ${nice(date)}`;
+  $('#sum-p').textContent = `${inRange.length} musicians live within ${u.radius} miles of ${church.name}. ${free.length} are free that day.`;
+
+  // Map: church in the middle, the chosen radius as the gold ring.
+  const sc = 165 / u.radius, kx = 69.17 * Math.cos(church.lat * Math.PI / 180), ky = 69.05;
+  const xy = p => [200 + (p.lon - church.lon) * kx * sc, 200 - (p.lat - church.lat) * ky * sc];
+  const half = u.radius / 2;
+  let svg = `<svg viewBox="0 0 400 400" role="img" aria-label="Map of musicians around ${esc(church.name)}, ${u.radius} mile radius">
+    <defs><clipPath id="clip"><rect x="2" y="2" width="396" height="396" rx="12"/></clipPath></defs><g clip-path="url(#clip)">
+    <circle class="ring main" cx="200" cy="200" r="165"/><circle class="ring half" cx="200" cy="200" r="82.5"/>`;
+  all.filter(m => m.dist <= u.radius * 1.6).sort((a, b) => (a.st === 'free') - (b.st === 'free')).forEach(m => {
+    const [x, y] = xy(m), cls = m.st !== 'free' ? 'off' : (u.need.length && plays(m) ? 'match' : 'free');
+    svg += `<circle class="dot ${cls}${m.dist > u.radius ? ' out' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" data-act="spot" data-id="${m.id}"><title>${esc(m.name)} · ${m.dist.toFixed(1)} mi · ${m.instruments.map(i => INAME[i]).join(', ')}</title></circle>`;
+  });
+  Object.values(TOWNS).forEach(t => { const [x, y] = xy(t); if (x > 20 && x < 370 && y > 20 && y < 385) svg += `<rect class="town" x="${x - 2.5}" y="${y - 2.5}" width="5" height="5"/><text x="${x + 6}" y="${y + 3.5}">${t.n}</text>`; });
+  svg += `<text class="rl" x="200" y="29" text-anchor="middle">${u.radius} mi</text><text x="200" y="112" text-anchor="middle">${half} mi</text>
+    <circle class="church" cx="200" cy="200" r="11"/><path class="church-x" d="M200 194v12M196 198h8"/></g></svg>`;
+  $('#map').innerHTML = svg;
+
+  // Lineup: one row per needed position.
+  $('#lineup-h').textContent = 'Band lineup · ' + nice(date);
+  const rows = u.need.concat(reqs.map(r => r.instrument).filter(i => !u.need.includes(i))).filter((v, i, a) => a.indexOf(v) === i);
+  $('#lineup').innerHTML = rows.length ? rows.map(k => {
+    const mine = reqs.filter(r => r.instrument === k && r.status !== 'declined');
+    const done = mine.some(r => r.status === 'confirmed');
+    const n = free.filter(m => m.instruments.includes(k)).length;
+    return `<div class="slot ${done ? 'filled' : mine.length ? 'waiting' : ''}"><b>${INAME[k]}</b>
+      <span class="pill ${done ? 'free' : mine.length ? 'pending' : 'off'}">${done ? 'Filled' : mine.length ? 'Waiting on reply' : 'Open'}</span>
+      ${mine.map(r => `<span class="whom"><span>${esc((getM(r.musician) || {}).name || 'Removed')} · ${r.status === 'confirmed' ? 'confirmed' : 'requested'}</span><button class="link" data-act="cancel" data-id="${r.id}" data-key="cancel-${r.id}">Cancel</button></span>`).join('')}
+      ${mine.length ? '' : `<span class="whom"><span class="sub">${n ? n + ' free in range' : 'Nobody free in range. Try a wider radius.'}</span></span>`}</div>`;
+  }).join('') : '<p class="sub">Tap the positions you need above to start a lineup.</p>';
+
+  // List
+  const order = { free: 0, booked: 1, off: 2 };
+  const show = inRange.filter(m => plays(m) && (u.all || m.st === 'free')).sort((a, b) => order[a.st] - order[b.st] || a.dist - b.dist);
+  $('#list').innerHTML = show.length ? show.map(m => {
+    const r = reqs.find(x => x.musician === m.id);
+    const can = u.need.length ? m.instruments.filter(i => u.need.includes(i)) : m.instruments;
+    let pill = m.st === 'free' ? '<span class="pill free">Free</span>' : m.st === 'booked' ? '<span class="pill off">Booked elsewhere</span>' : '<span class="pill off">Not free</span>';
+    let act;
+    if (r && r.status === 'confirmed') { pill = '<span class="pill free">Confirmed</span>'; act = `<strong>Playing ${INAME[r.instrument].toLowerCase()}</strong><span class="meta">${esc(m.email)}</span>`; }
+    else if (r && r.status === 'pending') { pill = '<span class="pill pending">Requested</span>'; act = `<span>Asked to play ${INAME[r.instrument].toLowerCase()}</span><button class="btn quiet small" data-act="cancel" data-id="${r.id}" data-key="cx-${m.id}">Cancel request</button>`; }
+    else if (m.st !== 'free') act = `<span class="meta">${m.st === 'booked' ? 'Playing at another church' : 'Marked this day off'}</span>`;
+    else act = `${r ? '<span class="pill declined">Declined</span>' : ''}${can.length > 1 ? `<select id="as-${m.id}" aria-label="Position for ${esc(m.name)}">${can.map(i => `<option value="${i}">${INAME[i]}</option>`).join('')}</select>` : `<input type="hidden" id="as-${m.id}" value="${can[0]}"><span class="meta">${INAME[can[0]]}</span>`}
+        <button class="btn gold small" data-act="request" data-id="${m.id}" data-key="rq-${m.id}">Request</button>`;
+    return `<article class="card ${m.st === 'free' ? '' : 'is-off'}" id="card-${m.id}">
+      <div class="avatar" aria-hidden="true">${esc(m.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+      <div><h3>${esc(m.name)} ${pill}</h3>
+        <p class="meta"><strong class="tnum">${m.dist.toFixed(1)} mi</strong> · ${TOWNS[m.town].n} · ${m.years} yrs playing · travels up to ${m.travel} mi${m.dist > m.travel ? ' <strong>(farther than they usually go)</strong>' : ''}</p>
+        <div class="tags">${m.instruments.map(i => `<span class="tag ${u.need.includes(i) ? 'hit' : ''}">${INAME[i]}</span>`).join('')}</div></div>
+      <div class="act">${act}</div></article>`;
+  }).join('') : `<div class="empty"><strong>No one matches yet.</strong><br>Widen the radius, pick another date, or turn on “Also show people who are not free”.</div>`;
+}
+
+/* ---------- Musician ---------- */
+function renderMusician() {
+  const m = getM(S.session.id), t = today(), start = addDays(t, -t.getDay());
+  const mine = S.requests.filter(r => r.musician === m.id && r.date >= iso(t)).sort((a, b) => a.date < b.date ? -1 : 1);
+  let cal = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < 35; i++) {
+    const d = addDays(start, i), ds = iso(d), past = d < t;
+    const booked = S.requests.some(r => r.musician === m.id && r.date === ds && r.status === 'confirmed');
+    const free = booked || status(m, ds, null) === 'free';
+    cal += `<button class="day ${booked ? 'booked' : ''}" data-act="day" data-d="${ds}" data-key="day-${ds}" aria-pressed="${free && !past}" ${past || booked ? 'disabled' : ''} aria-label="${nice(ds)}: ${booked ? 'booked' : free ? 'free' : 'not free'}"><span>${d.getDate() === 1 || i === 0 ? `<small>${d.toLocaleDateString('en-US', { month: 'short' })}</small>` : ''}${d.getDate()}</span></button>`;
+  }
+  const reqHtml = mine.length ? mine.map(r => {
+    const c = getC(r.church), pill = { pending: '<span class="pill pending">Needs your answer</span>', confirmed: '<span class="pill free">You are playing</span>', declined: '<span class="pill declined">You declined</span>' }[r.status];
+    return `<div class="req"><div class="top"><strong>${INAME[r.instrument]} · ${nice(r.date)}</strong>${pill}</div>
+      <p class="meta"><strong>${esc(c.name)}</strong> · ${esc(c.addr)} · <span class="tnum">${miles(c, m).toFixed(1)} mi</span> from you<br>Contact: ${esc(c.contact)}, ${esc(c.email)}</p>
+      ${r.status === 'pending' ? `<div class="btns"><button class="btn small" data-act="answer" data-id="${r.id}" data-v="confirmed" data-key="yes-${r.id}">Accept</button><button class="btn quiet small" data-act="answer" data-id="${r.id}" data-v="declined" data-key="no-${r.id}">Decline</button></div>` : ''}</div>`;
+  }).join('') : '<div class="empty">No requests yet. Churches nearby will see you on the days you mark free.</div>';
+  $('#app').innerHTML = shell(`<div class="home">
+    <div class="hello"><h1>Hi, ${esc(m.name.split(' ')[0])}.</h1><p class="sub">${TOWNS[m.town].n}, TX · ${esc(m.email)}</p></div>
+    <div class="side">
+      <section class="panel"><h2>Requests from churches</h2><div class="reqs">${reqHtml}</div></section>
+      <section class="panel"><h2>What you play</h2><p class="sub">Churches search by these positions.</p>
+        <div class="chips" style="margin-top:12px">${INSTR.map(([k, n]) => `<button class="chip mini" data-act="plays" data-k="${k}" data-key="plays-${k}" aria-pressed="${m.instruments.includes(k)}">${n}</button>`).join('')}</div>
+        <div class="field" style="margin-top:14px;max-width:220px"><label for="m-travel">I will drive up to</label>
+          <select id="m-travel">${[5, 10, 15, 25].map(r => `<option value="${r}" ${r === m.travel ? 'selected' : ''}>${r} miles</option>`).join('')}</select></div>
+      </section>
+    </div>
+    <section class="panel"><h2>Days I am free</h2><p class="sub">Tap a day to switch it. Green means churches can request you.</p>
+      <div class="cal">${cal}</div>
+      <div class="key"><span><i style="background:var(--good)"></i>Free</span><span><i style="border:1.5px solid var(--line-strong)"></i>Not free</span><span><i style="background:var(--brand)"></i>Booked to play</span></div>
+    </section></div>`, m.name);
+}
+
+/* ---------- Events ---------- */
+function refresh(key) {
+  save();
+  if (S.session && S.session.role === 'church' && $('#list')) updateChurch(); else render();
+  const el = key && document.querySelector(`[data-key="${key}"]`);
+  if (el) el.focus();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, u = S.ui, key = b.dataset.key;
+  if (a === 'tab') { loginTab = b.dataset.tab; loginErr = ''; render(); }
+  else if (a === 'quick') signIn(b.dataset.email, SAMPLE_PW);
+  else if (a === 'pick') b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+  else if (a === 'signout') { S.session = null; save(); render(); window.scrollTo(0, 0); }
+  else if (a === 'need') { const k = b.dataset.k; u.need = u.need.includes(k) ? u.need.filter(x => x !== k) : u.need.concat(k); refresh(key); }
+  else if (a === 'spot') { const c = $('#card-' + b.dataset.id);
+    if (!c) return toast('Not in the list. They are outside the radius, not free, or play other positions.');
+    c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1800); }
+  else if (a === 'request') { const m = getM(b.dataset.id), ins = $('#as-' + m.id).value;
+    S.requests = S.requests.filter(r => !(r.church === u.church && r.musician === m.id && r.date === u.date));
+    S.requests.push({ id: 'r' + Date.now(), church: u.church, musician: m.id, instrument: ins, date: u.date, status: 'pending' });
+    toast(`Request sent to ${m.name} for ${INAME[ins].toLowerCase()}, ${nice(u.date)}.`); refresh('cx-' + m.id); }
+  else if (a === 'cancel') { S.requests = S.requests.filter(r => r.id !== b.dataset.id); toast('Request cancelled.'); refresh(); }
+  else if (a === 'answer') { const r = S.requests.find(x => x.id === b.dataset.id); r.status = b.dataset.v;
+    if (r.status === 'confirmed') S.requests.forEach(x => { if (x !== r && x.musician === r.musician && x.date === r.date && x.status === 'pending') x.status = 'declined'; });
+    toast(r.status === 'confirmed' ? `You are playing ${nice(r.date)}. ${getC(r.church).name} has been told.` : 'Declined. The church can ask someone else.'); refresh(); }
+  else if (a === 'day') { const id = S.session.id, d = b.dataset.d; (S.overrides[id] = S.overrides[id] || {})[d] = b.getAttribute('aria-pressed') !== 'true'; refresh(key); }
+  else if (a === 'plays') { const m = getM(S.session.id), k = b.dataset.k;
+    const next = m.instruments.includes(k) ? m.instruments.filter(x => x !== k) : m.instruments.concat(k);
+    if (!next.length) return toast('Keep at least one position so churches can find you.');
+    S.profiles[m.id] = Object.assign({}, S.profiles[m.id], { instruments: next }); refresh(key); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id, v = e.target.value, u = S.ui;
+  if (id === 's-church') u.church = v;
+  else if (id === 's-radius') u.radius = +v;
+  else if (id === 's-when') { u.when = v; if (v !== 'pick') { u.date = iso(sunday(+v)); $('#s-date').value = u.date; } else $('#s-date').focus(); }
+  else if (id === 's-date') { if (!v || v < iso(today())) { e.target.value = u.date; return; } u.date = v; u.when = 'pick'; [0, 1, 2].forEach(k => { if (iso(sunday(k)) === v) u.when = String(k); }); $('#s-when').value = u.when; }
+  else if (id === 's-all') u.all = e.target.checked;
+  else if (id === 'm-travel') { S.profiles[S.session.id] = Object.assign({}, S.profiles[S.session.id], { travel: +v }); save(); return toast('Saved.'); }
+  else return;
+  save(); updateChurch();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'f-in') return signIn($('#in-email').value, $('#in-pw').value);
+  if (e.target.id === 'f-up') {
+    const name = $('#up-name').value.trim(), email = $('#up-email').value.trim().toLowerCase(), town = $('#up-town').value;
+    const ins = [...document.querySelectorAll('#f-up [data-act="pick"][aria-pressed="true"]')].map(b => b.dataset.k);
+    const fail = msg => { toast(msg); };
+    if (!ins.length) return fail('Pick at least one thing you play.');
+    if (CHURCHES.some(c => c.email === email) || musicians().some(m => m.email === email)) return fail('That email already has an account. Use Sign in.');
+    const id = 'u' + Date.now();
+    S.extra.push(Object.assign({ id, name, town, instruments: ins, years: 1, travel: 10, email, pw: $('#up-pw').value }, place(town, name + id)));
+    S.session = { role: 'musician', id }; loginTab = 'in'; save(); render(); toast('Account created. Mark the days you are free.');
+  }
+});
+render();
+</script>
+</body>
+</html>

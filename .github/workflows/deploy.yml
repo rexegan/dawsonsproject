@@ -43,6 +43,10 @@ jobs:
             cat ss-what-if/index.html
             echo '</body></html>'
           } > dist/ss-what-if/index.html
+      - name: Add the Church Uber Musician page at dist/church-uber-musician
+        run: |
+          mkdir -p dist/church-uber-musician
+          cp church-uber-musician/index.html dist/church-uber-musician/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
