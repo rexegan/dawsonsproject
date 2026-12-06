@@ -282,7 +282,10 @@ TI.add({
     ] },
     { t: 'Refund or balance due', items: [
       Q.sel('refund', 'If there is a refund, how do you want it?', ['Direct deposit to one account', 'Split among accounts (Form 8888)', 'Paper check', 'Apply to next year\'s estimated tax', 'Part refund, part applied']),
-      Q.sel('acctType', 'Account type', ['Checking', 'Savings'], { w: a => (a.refund || '').startsWith('Direct') || (a.refund || '').startsWith('Split'), h: 'Bring a voided check. Account numbers are not stored here.', doc: 'Voided check or bank letter with routing and account numbers' }),
+      Q.sel('acctType', 'Account type', ['Checking', 'Savings'], { w: a => (a.refund || '').startsWith('Direct') || (a.refund || '').startsWith('Split') || a.due === 'Direct debit from a bank account', doc: 'Voided check or bank letter with routing and account numbers' }),
+      Q.txt('bankName', 'Bank name', { w: a => (a.refund || '').startsWith('Direct') || a.due === 'Direct debit from a bank account' }),
+      Q.txt('routing', 'Routing number (9 digits)', { w: a => (a.refund || '').startsWith('Direct') || a.due === 'Direct debit from a bank account', ph: '000000000', flag: v => v && !/^\d{9}$/.test(String(v).trim()) && 'Routing number is not 9 digits.' }),
+      Q.txt('acctNum', 'Account number', { w: a => (a.refund || '').startsWith('Direct') || a.due === 'Direct debit from a bank account', h: 'Stored unencrypted in this browser and in downloaded client files.' }),
       Q.sel('due', 'If there is a balance due, how will you pay?', ['Direct debit from a bank account', 'IRS Direct Pay or EFTPS', 'Card', 'Check with a voucher', 'Need a payment plan (Form 9465)', 'Cannot pay now'], { flag: v => is(v, 'Need a payment plan (Form 9465)', 'Cannot pay now') && 'Client needs a payment arrangement.' }),
       Q.yn('penalty', 'Did you owe more than $1,000 last year, or have uneven income this year?', { ln: 'Form 2210', h: 'Safe harbor: pay 90% of this year\'s tax or 100% of last year\'s (110% if prior-year AGI was over $150,000).' }),
       Q.usd('priorTax', 'Total tax on last year\'s return', { w: 'penalty' }),

@@ -6,7 +6,7 @@ TI.add({
     { t: 'Taxpayer', cf: true, items: [
       Q.txt('tpFirst', 'First name and middle initial'),
       Q.txt('tpLast', 'Last name'),
-      Q.txt('tpSsn4', 'Last 4 digits of SSN or ITIN', { h: 'Only the last 4 are stored here. Collect the full number through your secure intake.', ph: '0000' }),
+      Q.txt('tpSsn', 'Social Security number or ITIN', { h: 'Stored unencrypted in this browser and in downloaded client files.', ph: '000-00-0000' }),
       Q.date('tpDob', 'Date of birth'),
       Q.txt('tpOcc', 'Occupation'),
       Q.txt('tpPhone', 'Best phone number'),
@@ -33,7 +33,7 @@ TI.add({
     { t: 'Spouse', cf: true, w: a => is(a.marital, 'Married', 'Married but lived apart all of the last 6 months', 'Widowed this year'), items: [
       Q.txt('spFirst', 'Spouse first name and middle initial'),
       Q.txt('spLast', 'Spouse last name'),
-      Q.txt('spSsn4', 'Last 4 digits of spouse SSN or ITIN', { ph: '0000' }),
+      Q.txt('spSsn', 'Spouse Social Security number or ITIN', { ph: '000-00-0000' }),
       Q.date('spDob', 'Spouse date of birth'),
       Q.txt('spOcc', 'Spouse occupation'),
       Q.yn('spBlind', 'Spouse legally blind at year end?'),
@@ -85,7 +85,7 @@ TI.add({
       Q.date('dob', 'Date of birth'),
       Q.sel('rel', 'Relationship to you', ['Son', 'Daughter', 'Stepchild', 'Foster child', 'Grandchild', 'Brother or sister', 'Niece or nephew', 'Parent', 'Grandparent', 'Other relative', 'Not related (lived with me all year)']),
       Q.sel('idType', 'Tax ID type', ['SSN valid for work', 'SSN not valid for work', 'ITIN', 'ATIN (adoption pending)', 'Applied for, not yet issued', 'None'], { h: 'The child tax credit and EIC need an SSN valid for work, issued before the due date of the return.' }),
-      Q.txt('ssn4', 'Last 4 digits of the tax ID', { ph: '0000' }),
+      Q.txt('ssn', 'Tax ID number', { ph: '000-00-0000' }),
       Q.sel('months', 'Months lived in your home this year', ['12 (all year)', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0', 'Born or died this year (counts as all year)']),
       Q.sel('citizen', 'Citizenship', ['U.S. citizen or national', 'U.S. resident alien', 'Resident of Canada or Mexico', 'Other']),
       Q.yn('student', 'Full-time student for any 5 months of the year?', { w: (a, g, Y) => { const age = ageAtYearEnd(a.dob, Y.year); return age === null || (age >= 17 && age <= 24); } }),

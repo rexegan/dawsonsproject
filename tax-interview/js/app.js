@@ -156,7 +156,7 @@
     if (it.t === 'date') { const d = el('input', { id, type: 'date', onchange: e => set(e.target.value), min: '1900-01-01', max: '2035-12-31' }); d.value = v || ''; return d; }
     const isNum = it.t === 'usd' || it.t === 'num';
     const inp = el('input', { id, type: 'text', inputmode: isNum ? 'decimal' : null, placeholder: it.ph || (it.t === 'usd' ? '0' : null), autocomplete: 'off', oninput: e => set(e.target.value),
-      onblur: e => { if (isNum && filled(e.target.value)) { const x = n(e.target.value); e.target.value = it.t === 'usd' ? x.toLocaleString('en-US', { maximumFractionDigits: 2 }) : x.toLocaleString('en-US', { maximumFractionDigits: 2 }); a[it.id] = String(x); persist(); } } });
+      onblur: e => { if (/^(tpSsn|spSsn|ssn)$/.test(it.id)) { const d = e.target.value.replace(/\D/g, ''); if (d.length === 9) { e.target.value = d.slice(0, 3) + '-' + d.slice(3, 5) + '-' + d.slice(5); a[it.id] = e.target.value; persist(); } } if (isNum && filled(e.target.value)) { const x = n(e.target.value); e.target.value = it.t === 'usd' ? x.toLocaleString('en-US', { maximumFractionDigits: 2 }) : x.toLocaleString('en-US', { maximumFractionDigits: 2 }); a[it.id] = String(x); persist(); } } });
     inp.value = filled(v) ? (isNum ? n(v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : v) : '';
     if (it.t === 'usd') return el('div', { class: 'affix' }, el('span', { class: 'pre', text: '$' }), inp);
     if (it.t === 'num' && it.u) return el('div', { class: 'affix' }, inp, el('span', { class: 'post', text: it.u }));
@@ -447,7 +447,7 @@
       store.cur.cid = store.clients[0].id; store.cur.sec = 'client'; persist(); $('#dlg').close(); render();
     } });
     openDialog('Client files', [
-      el('p', { text: 'Answers are kept in this browser only. Nothing is sent anywhere. Download a client file as a backup or to move it to another computer, and store it the way you store other client tax records.' }),
+      el('p', { text: 'Answers, including Social Security and bank account numbers, are kept unencrypted in this browser only. Nothing is sent anywhere. Download a client file as a backup or to move it to another computer, and store it the way you store other client tax records.' }),
       el('div', { class: 'actions col' },
         el('button', { type: 'button', class: 'btn', text: 'Download ' + c.name + ' (.json, all years)', onclick: () => saveFile(fileBase() + '-tax-interview.json', JSON.stringify({ app: 'tax-interview', name: c.name, years: c.years }, null, 1)) }),
         el('button', { type: 'button', class: 'btn', text: 'Download all clients (.json)', onclick: () => saveFile('tax-interview-all-clients.json', JSON.stringify({ app: 'tax-interview', clients: store.clients.map(x => ({ name: x.name, years: x.years })) }, null, 1)) })),
